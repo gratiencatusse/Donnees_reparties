@@ -1,29 +1,55 @@
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.ServerSocket;
-import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import java.net.*;
+import java.io.*;
+import java.rmi.*;
+import java.rmi.Naming;
+
 
 public class Download extends Thread {
+
+    static Random rand = new Random();
+    static int numPort = 8080;
+    static String nomFilm;
+    static int nbHosts;
+    static List<String> nomMachines = new ArrayList<>();
 
     Socket s;
     public Download (Socket s) {this.s = s;};
 
+    public static byte[][] chargerFilm {
+
+    }
     public static void main(String[] args) throws Exception {
+        nomFilm = args[0];
         ServerSocket ss;
         try {
-            ss =  new ServerSocket(8080);
+            ss =  new ServerSocket(2000);
+            Byte [][] film = chargerFilm(nomFilm);
+
             while (true) {
                 Socket s = ss.accept();
+                ObjectInputStream ois = new ObjectInputStream(s.getInputStream());
+                OutputStream os = s.getOutputStream();
+                int bloc =(int) ois.readObject();
+                s.getOutputStream().write(film[bloc]);
                 new Download(s).start();
             }
             } catch (IOException e) {
                 e.printStackTrace();
             }
+
+        try {
+            Directory p = (Directory)Naming.lookup("//localhost:2000/directory");
+            nomMachines = p.whoas(nomFilm);
+        	} catch (Exception ex) {
+            	ex.printStackTrace();
+        	}
     }
 
     public void run() {
-        System.out.println("Downloading files...");
+        System.out.println("Downloading files..."); 
     }
 
         // public void run() {
