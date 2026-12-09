@@ -14,9 +14,11 @@ public class Download extends Thread {
     static String nomFilm;
     static int nbHosts;
     static List<String> nomMachines = new ArrayList<>();
+    static int max = 10;
 
     Socket s;
-    public Download (Socket s) {this.s = s;};
+    String nomPersonne;
+    public Download (Socket s, String nomPersonne) {this.s = s; this.nomPersonne = nomPersonne;};
 
     public static byte[][] chargerFilm {
 
@@ -24,28 +26,28 @@ public class Download extends Thread {
     public static void main(String[] args) throws Exception {
         nomFilm = args[0];
         ServerSocket ss;
+
         try {
             ss =  new ServerSocket(2000);
+            Directory p = (Directory)Naming.lookup("//localhost:2000/directory");
+            nomMachines = p.whohas(nomFilm);
             Byte [][] film = chargerFilm(nomFilm);
-
-            while (true) {
+            int nbuser = nomMachines.size();
+            for (int i = 0 ; i <(Math.min(nbuser,max)); i++) {
                 Socket s = ss.accept();
+                new Download(s).start();
+            }
+            while (true) {
                 ObjectInputStream ois = new ObjectInputStream(s.getInputStream());
                 OutputStream os = s.getOutputStream();
                 int bloc =(int) ois.readObject();
                 s.getOutputStream().write(film[bloc]);
-                new Download(s).start();
             }
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-
-        try {
-            Directory p = (Directory)Naming.lookup("//localhost:2000/directory");
-            nomMachines = p.whoas(nomFilm);
         	} catch (Exception ex) {
             	ex.printStackTrace();
         	}
+
+
     }
 
     public void run() {
