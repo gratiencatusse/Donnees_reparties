@@ -55,7 +55,7 @@ public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implement
             }
         }
 
-        //supprimer les nom de fichiers qui n'appartiennent plus à personne
+        //supprimer les nom de fichiers qui n'appartiennent plus à personne 
         for (String file : files_to_supp) {
             this.files.remove(file);
         }
