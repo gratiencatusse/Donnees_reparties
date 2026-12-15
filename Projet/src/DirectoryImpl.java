@@ -39,6 +39,9 @@ public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implement
             //ajoute la nouvelle taille du film
             this.filessizes.put(filesize.getKey(),filesize.getValue());
         }
+        System.out.println(this.files);
+        System.out.println(this.filessizes);
+        System.out.println("enregistrement fini !");
         
     }
 
