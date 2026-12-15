@@ -61,6 +61,10 @@ public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implement
         }
     }
 
+    public long getsize(String filename) throws RemoteException{
+        //todo
+    }
+
     public static void main(String[] args){
         try {
             String uri =  "//" +InetAddress.getLocalHost().getHostName()+":2000/directory";
@@ -71,4 +75,6 @@ public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implement
 
         } catch (Exception e) {e.printStackTrace();}
     }
+
+    
 }
