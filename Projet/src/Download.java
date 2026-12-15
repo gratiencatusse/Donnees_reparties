@@ -71,52 +71,30 @@ public class Download extends Thread {
 
     public void run() {
         try {
-            Socket s2 = new Socket("localhost", 2000);
             System.out.println("Downloading files..."); 
-            Byte [][] film = chargerFilm(nomFilm);
+            Socket s = new Socket(nomPersonne, numPort);
             InputStream cis = s.getInputStream();
             OutputStream cos = s.getOutputStream();
-            InputStream sis = s2.getInputStream();
-            OutputStream sos = s2.getOutputStream();
             byte buff[] = new byte[1024];
+            long aLire = fin - debut;
             long totalRead = 0;
-            while (totalRead < Taillefilm) {
+            int i = 1;
+            while (totalRead < aLire) {
+                i++;
                 int r = cis.read(buff); 
-                r = sis.read(buff);
                 if( r != -1 ) {
-                    sos.write(buff,0,r);
-                    cos.write(buff,0,r); //socket outputstream
-                    totalRead += r;
+                    break;
                 }
+                cos.write(buff,0,r); //socket outputstream
+                totalRead += r;
+                System.out.println("Morceau" + i + "téléchargé depuis " + nomPersonne);
             }
             s.close();
-            s2.close();
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
-        // public void run() {
-        // int target = LoadBalancer.rand.nextInt(LoadBalancer.nbHosts);
-        // try {
-        //     Socket s2 = new Socket(LoadBalancer.hosts[target],LoadBalancer.ports[target]);
-        //     InputStream cis = s.getInputStream();
-        //     OutputStream cos = s.getOutputStream();
-        //     InputStream sis = s2.getInputStream();
-        //     OutputStream sos = s2.getOutputStream();
-        //     byte buff[] = new byte[1024];
-        //     int r = cis.read(buff);
-        //     sos.write(buff,0,r);
-        //     r = sis.read(buff);
-        //     cos.write(buff,0,r);
-        //     s.close();
-        //     s2.close();
-                        
-        // } catch (UnknownHostException e) {
-        //     e.printStackTrace();
-        // } catch (IOException e) {
-        //     e.printStackTrace();
-        // }
 
 
                 //ObjectInputStream ois = new ObjectInputStream(s.getInputStream());
