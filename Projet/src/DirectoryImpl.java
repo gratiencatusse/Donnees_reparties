@@ -7,30 +7,37 @@ import java.util.Map;
 
 public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implements Directory {
     private HashMap<String, List<String>> files ;
+    private HashMap<String, Long> filessizes ;
+
 
     public DirectoryImpl() throws RemoteException{
         this.files = new HashMap<String, List<String>>();
+        this.filessizes = new HashMap<String, Long>();
     }
 
-    public void register(String daemon, List<String> filenames) throws RemoteException{
+    public void register(String daemon, HashMap<String,Long> filenames) throws RemoteException{
 
-        List<String> new_files = filenames; //la liste des fichiers que personne n'a pour les créer à la fin
+        HashMap<String,Long> new_files = filenames; //la liste des fichiers que personne n'a pour les créer à la fin
         
         //enregistrer le nom sur les fichiers déjà existants
         //on parcours l'ensemble des fichiers et leurs utilisateurs associés
         for (Map.Entry<String, List<String>> file : this.files.entrySet()){
             //on parcour les fichiers         
-            if (filenames.contains(file.getKey())) {
+            if (filenames.containsKey(file.getKey())) {
                 //le fichier est trouvé, ce n'est donc pas un nouveau fichier
-                file.getValue().add(daemon);
+                //on ajoute le nom au fichier correspondant
+                this.files.get(file.getKey()).add(daemon);
                 new_files.remove(file.getKey());
             }
         }
         //créer de nouveaux film et y assigner leur proprio
-        for (String file : new_files){
+        for (Map.Entry<String,Long> filesize : new_files.entrySet()){
             List<String> users = new ArrayList<String>();
             users.add(daemon);
-            this.files.put(file,users);
+            //ajouter le nouveau film
+            this.files.put(filesize.getKey(),users);
+            //ajoute la nouvelle taille du film
+            this.filessizes.put(filesize.getKey(),filesize.getValue());
         }
         
     }
@@ -43,11 +50,12 @@ public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implement
     public void unregister(String daemon) throws RemoteException {
 
         List<String> files_to_supp = new ArrayList<String>(); //liste des fichiers à enlever car personne ne les a
-
+        
+        //on parcours les fichiers de la base de donnée
         for (Map.Entry<String, List<String>> file : this.files.entrySet()){
             List<String> users = file.getValue();        
             if (users.contains(daemon)) {
-                // si ce film est posséder par l'utilisateur, on le désenregistre
+                // si ce film est possédé par l'utilisateur, on le désenregistre
                 users.remove(daemon);
                 if (users.isEmpty()) {
                     files_to_supp.add(file.getKey());
@@ -58,11 +66,12 @@ public class DirectoryImpl extends java.rmi.server.UnicastRemoteObject implement
         //supprimer les nom de fichiers qui n'appartiennent plus à personne 
         for (String file : files_to_supp) {
             this.files.remove(file);
+            this.filessizes.remove(file);
         }
     }
 
     public long getsize(String filename) throws RemoteException{
-        //todo
+        return this.filessizes.get(filename);
     }
 
     public static void main(String[] args){
