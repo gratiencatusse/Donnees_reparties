@@ -15,33 +15,52 @@ public class Download extends Thread {
     static int nbHosts;
     static List<String> nomMachines = new ArrayList<>();
     static int max = 10;
+    static long Taillefilm;
 
-    Socket s;
+
+    //Socket s;
     String nomPersonne;
-    public Download (Socket s, String nomPersonne) {this.s = s; this.nomPersonne = nomPersonne;};
+    long debut;
+    long fin;
+    public Download (String nomPersonne, long debut, long fin) {this.nomPersonne = nomPersonne; this.debut = debut; this.fin = fin;};
 
-    public static byte[][] chargerFilm {
 
-    }
     public static void main(String[] args) throws Exception {
         nomFilm = args[0];
-        ServerSocket ss;
+        //ServerSocket ss;
 
         try {
-            ss =  new ServerSocket(2000);
+            //ss =  new ServerSocket(2000);
             Directory p = (Directory)Naming.lookup("//localhost:2000/directory");
-            nomMachines = p.whohas(nomFilm);
-            Byte [][] film = chargerFilm(nomFilm);
-            int nbuser = nomMachines.size();
-            for (int i = 0 ; i <(Math.min(nbuser,max)); i++) {
-                Socket s = ss.accept();
-                new Download(s).start();
+            List<String> nomMachines = p.whohas(nomFilm);
+            Taillefilm = p.getsize(nomFilm);
+            int nbMachines = Math.min(nomMachines.size(), max);
+            if (nbMachines == 0) {
+                System.out.println("Personne a le film sur son pc");
+                return;
             }
+            System.out.println("Downloading files..."); 
+            long tailleMorceau = Taillefilm / nbMachines;
+            Thread[] threads = new Thread[nbMachines];
+
             while (true) {
-                ObjectInputStream ois = new ObjectInputStream(s.getInputStream());
-                OutputStream os = s.getOutputStream();
-                int bloc =(int) ois.readObject();
-                s.getOutputStream().write(film[bloc]);
+                for (int i = 0 ; i < nbMachines; i++) {
+                    long debut = i * tailleMorceau;
+                    long fin;
+                    if (i == nbMachines - 1) {
+                        fin = Taillefilm;
+                    } else {
+                        fin = (i + 1) * tailleMorceau;
+                    }
+                    //Socket s = ss.accept();
+                    threads[i] = new Download(nomMachines.get(i), debut, fin);
+                    threads[i].start();
+                }
+                for (int i = 0 ; i < nbMachines; i++) {
+                    threads[i].join();
+                }
+                System.out.println("Download fini"); 
+
             }
         	} catch (Exception ex) {
             	ex.printStackTrace();
@@ -51,7 +70,30 @@ public class Download extends Thread {
     }
 
     public void run() {
-        System.out.println("Downloading files..."); 
+        try {
+            Socket s2 = new Socket("localhost", 2000);
+            System.out.println("Downloading files..."); 
+            Byte [][] film = chargerFilm(nomFilm);
+            InputStream cis = s.getInputStream();
+            OutputStream cos = s.getOutputStream();
+            InputStream sis = s2.getInputStream();
+            OutputStream sos = s2.getOutputStream();
+            byte buff[] = new byte[1024];
+            long totalRead = 0;
+            while (totalRead < Taillefilm) {
+                int r = cis.read(buff); 
+                r = sis.read(buff);
+                if( r != -1 ) {
+                    sos.write(buff,0,r);
+                    cos.write(buff,0,r); //socket outputstream
+                    totalRead += r;
+                }
+            }
+            s.close();
+            s2.close();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
         // public void run() {
@@ -75,4 +117,10 @@ public class Download extends Thread {
         // } catch (IOException e) {
         //     e.printStackTrace();
         // }
+
+
+                //ObjectInputStream ois = new ObjectInputStream(s.getInputStream());
+                //OutputStream os = s.getOutputStream();
+                //int bloc =(int) ois.readObject();
+                //s.getOutputStream().write(film[bloc]);
 }
