@@ -40,43 +40,44 @@ public class Daemon extends Thread {
     }
 
     public void run() {
+        
         ServerSocket ss = new ServerSocket(2000);
+
         while (true) {
-                //tabulation bizarre
-                //connection au client
-                Socket clientskt = ss.accept();
-                InputStream inclient = clientskt.getInputStream();
-                OutputStream toclient = clientskt.getOutputStream();
+            //tabulation bizarre
+            //connection au client
+            Socket clientskt = ss.accept();
+            InputStream inclient = clientskt.getInputStream();
+            OutputStream toclient = clientskt.getOutputStream();
 
-                //trouver le fichier et sa section a envoyer
-                byte buffer = new byte[1024];
-                String request;
-                String output;
-                while (output = inclient.read(buffer) != -1){
-                        request +=output;
+            //trouver le fichier et sa section a envoyer
+            byte buffer = new byte[1024];
+            String request;
+            String output;
+            while (output = inclient.read(buffer) != -1){
+                    request +=output;
+            }
+            String[] requestinfos = request.split(":");
+            String filenametosend = requestinfos[0];
+            //(meilleure conversion à faire);
+            String beginsection = Integer.valueOf(requestinfos[1]);
+            String endsection = Integer.valueOf(requestinfos[2]);
+            
+            //parcourir les fichiers
+            boolean filefound = false;
+            for (File item : this.folder.listFiles()) {
+                if (item.isFile() && item.getName() == filenametosend){
+                    //envoyer le segment du fichier
+                    //item n'a pas le bon type (à corriger)
+                    toclient.write(item,beginsection,endsection);
+                    filefound = true;
+                    break;
                 }
-                String[] requestinfos = request.split(":");
-                String filenametosend = requestinfos[0];
-                //(meilleure conversion à faire);
-                String beginsection = Integer.valueOf(requestinfos[1]);
-                Sstring endsection = Integer.valueOf(requestinfos[2]);
-                
-                //parcourir les fichiers
-                boolean filefound = false;
-                for (File item : this.folder.listFiles()) {
-                        if (item.isFile() && item.getName() == filenametosend){
-                                //envoyer le segment du fichier
-                                //item n'a pas le bon type (à corriger)
-                                toclient.write(item,beginsection,endsection);
-                                filefound = true;
-                                break;
-                        }
-                }
-                if (!filfound){
-                        //cas dd'erreur à développer
-                        toclient.write("");
-                }
-
+            }
+            if (!filefound){
+                //cas dd'erreur à développer
+                toclient.write("");
+            }
         }
     }
     public static void main(String[] args){
