@@ -11,18 +11,19 @@ import java.util.Scanner;
 
 public class Daemon extends Thread {
 
-    Directory baseDonnees;
-    String username;
-    HashMap<String,Long> filedata;
+    private Directory baseDonnees;
+    private String username;
+    private File folder;
+    private HashMap<String,Long> filedata;
 
     public Daemon(String id){
         
 
         //le dossier des films
-        File folder = new File("shared");
+        this.folder = new File("shared");
         this.filedata = new HashMap<String,Long>();
         //parcourir le dossier
-        for (File item : folder.listFiles()){
+        for (File item : this.folder.listFiles()){
             if (item.isFile()) {
                 this.filedata.put(item.getName(),item.length());
             }
@@ -39,7 +40,44 @@ public class Daemon extends Thread {
     }
 
     public void run() {
+        ServerSocket ss = new ServerSocket(2000);
+        while (true) {
+                //tabulation bizarre
+                //connection au client
+                Socket clientskt = ss.accept();
+                InputStream inclient = clientskt.getInputStream();
+                OutputStream toclient = clientskt.getOutputStream();
 
+                //trouver le fichier et sa section a envoyer
+                byte buffer = new byte[1024];
+                String request;
+                String output;
+                while (output = inclient.read(buffer) != -1){
+                        request +=output;
+                }
+                String[] requestinfos = request.split(":");
+                String filenametosend = requestinfos[0];
+                //(meilleure conversion à faire);
+                String beginsection = Integer.valueOf(requestinfos[1]);
+                Sstring endsection = Integer.valueOf(requestinfos[2]);
+                
+                //parcourir les fichiers
+                boolean filefound = false;
+                for (File item : this.folder.listFiles()) {
+                        if (item.isFile() && item.getName() == filenametosend){
+                                //envoyer le segment du fichier
+                                //item n'a pas le bon type (à corriger)
+                                toclient.write(item,beginsection,endsection);
+                                filefound = true;
+                                break;
+                        }
+                }
+                if (!filfound){
+                        //cas dd'erreur à développer
+                        toclient.write("");
+                }
+
+        }
     }
     public static void main(String[] args){
         String id;
