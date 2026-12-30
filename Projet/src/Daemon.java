@@ -36,7 +36,7 @@ public class Daemon extends Thread {
         }
         try {
             //uri du Daemon
-            this.username = "//"+InetAddress.getLocalHost().getHostName()+"2000/" + id + "/demon";
+            this.username = "//"+InetAddress.getLocalHost().getHostName()+":2000/" + id + "/demon";
 
             //stub de la base de données
             this.baseDonnees = (Directory)Naming.lookup("//"+InetAddress.getLocalHost().getHostName()+":2000/directory");
