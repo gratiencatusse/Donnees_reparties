@@ -10,7 +10,7 @@ import java.rmi.Naming;
 public class Download extends Thread {
 
     static Random rand = new Random();
-    static int numPort = 8080;
+    static int numPort = 2000;
     static String nomFilm;
     static int nbHosts;
     static List<String> nomMachines = new ArrayList<>();
@@ -32,18 +32,19 @@ public class Download extends Thread {
         try {
             //ss =  new ServerSocket(2000);
             Directory p = (Directory)Naming.lookup("//localhost:2000/directory");
-            List<String> nomMachines = p.whohas(nomFilm);
+            nomMachines = p.whohas(nomFilm);
             Taillefilm = p.getsize(nomFilm);
             int nbMachines = Math.min(nomMachines.size(), max);
             if (nbMachines == 0) {
                 System.out.println("Personne a le film sur son pc");
                 return;
             }
+            new RandomAccessFile(nomFilm, "rw").setLength(Taillefilm);
             System.out.println("Downloading files..."); 
             long tailleMorceau = Taillefilm / nbMachines;
             Thread[] threads = new Thread[nbMachines];
 
-            while (true) {
+            //while (true) {
                 for (int i = 0 ; i < nbMachines; i++) {
                     long debut = i * tailleMorceau;
                     long fin;
@@ -61,7 +62,7 @@ public class Download extends Thread {
                 }
                 System.out.println("Download fini"); 
 
-            }
+            //}
         	} catch (Exception ex) {
             	ex.printStackTrace();
         	}
@@ -72,23 +73,29 @@ public class Download extends Thread {
     public void run() {
         try {
             System.out.println("Downloading files..."); 
-            Socket s = new Socket(nomPersonne, numPort);
+            String host = nomPersonne.replaceFirst("^//", "").split("[:/]")[0];
+            Socket s = new Socket(host, numPort);
             InputStream cis = s.getInputStream();
             OutputStream cos = s.getOutputStream();
+            cos.write((nomFilm + ":" + debut + ":" + fin + "\n").getBytes());
+            cos.flush();
+            RandomAccessFile raf = new RandomAccessFile(nomFilm, "rw");
+            raf.seek(debut);
             byte buff[] = new byte[1024];
             long aLire = fin - debut;
             long totalRead = 0;
             int i = 1;
             while (totalRead < aLire) {
                 i++;
-                int r = cis.read(buff); 
+                int r = cis.read(buff, 0, (int) Math.min(buff.length, aLire - totalRead));
                 if( r != -1 ) {
                     break;
                 }
-                cos.write(buff,0,r); //socket outputstream
+                raf.write(buff, 0, r);
                 totalRead += r;
-                System.out.println("Morceau" + i + "téléchargé depuis " + nomPersonne);
+                System.out.println("Morceau" + i + "téléchargé depuis " + host);
             }
+            raf.close();
             s.close();
         } catch (IOException e) {
             e.printStackTrace();
